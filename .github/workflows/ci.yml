@@ -15,8 +15,36 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
+  changes:
+    name: Check changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.scope.outputs.macos }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check documentation and select the build
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Always build tags, manual runs and changes with an unknown base.
+          if [[ "$GITHUB_REF_TYPE" == branch && "$GITHUB_EVENT_NAME" != workflow_dispatch && -n "$BASE_SHA" ]] &&
+             git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null &&
+             git diff --quiet "$BASE_SHA" HEAD -- . ':(exclude)README.md' ':(exclude)docs/**'; then
+            git diff --check "$BASE_SHA" HEAD -- README.md docs/
+            echo "macos=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "macos=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Test and package on macOS 27
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
     runs-on: xcode-27
     timeout-minutes: 15
     steps:

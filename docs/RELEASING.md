@@ -23,14 +23,14 @@ Use Xcode 27 on an Apple silicon Mac running macOS 27 or later. The app uses Swi
 
 ## GitHub Actions
 
-The [CI workflow](../.github/workflows/ci.yml) runs on pull requests and pushes to `main`. The [release workflow](../.github/workflows/release.yml) calls the same build on the tagged commit and publishes those exact packages.
+The [CI workflow](../.github/workflows/ci.yml) runs on pull requests and pushes to `main`. Changes confined to `README.md` and `docs/` get a whitespace check on Linux. Other changes and manual runs get the full macOS build. The [release workflow](../.github/workflows/release.yml) always runs the macOS build on the tagged commit and publishes those exact packages.
 
 ## Prepare
 
 1. Set `CFBundleShortVersionString` to the next `MAJOR.MINOR.PATCH` in `Info.plist` and increment `CFBundleVersion`.
 2. Add `docs/releases/vMAJOR.MINOR.PATCH.md` with the changes and any installation notes.
 3. Run `make check` on an Apple silicon Mac with Xcode 27. Open the DMG and check the drag to Applications. Try a one-minute focus session with another app in front, check the break on each display, and hold Esc to dismiss it.
-4. Merge into `main` and wait for CI to pass.
+4. Open a pull request against `main`. Both checks must pass or be skipped by the workflow. Only @chibounisme can merge. Contributors need the maintainer’s approval. The maintainer can bypass the review requirement on their own pull requests.
 
 ## Publish
 
@@ -55,7 +55,7 @@ for file in "$downloads"/*.dmg "$downloads"/*.zip; do
 done
 ```
 
-If a transient failure occurs before publication, rerun the failed jobs. Ship fixes to a published build under a new version.
+If GitHub fails to assign a hosted Mac and no steps run, use **Re-run all jobs** on the failed run. The runner queue is separate from the build timeout. Ship fixes to a published build under a new version.
 
 ## Packaging details
 
