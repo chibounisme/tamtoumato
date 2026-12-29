@@ -1,104 +1,86 @@
 import SwiftUI
 
 final class BreakWindow: NSPanel, BreakPanel {
-    private let view: NSHostingView<BreakView>
-    private var escape: Task<Void, Never>?
+    private let onEnd: () -> Void
+    private var player: BreakPlayer?
+    private var fallback: NSHostingView<BreakFallback>?
 
     var time: String {
-        get { view.rootView.time }
-        set { view.rootView.time = newValue }
+        didSet {
+            guard oldValue != time else { return }
+            fallback?.rootView.time = time
+            player?.time = time
+        }
     }
 
-    init(screen: NSScreen, time: String, onEnd: @escaping () -> Void) {
-        view = NSHostingView(rootView: BreakView(time: time, onEnd: onEnd))
+    init(screen: NSScreen, presentation: BreakPresentation, anchor: CGPoint?, onEnd: @escaping () -> Void) {
+        self.onEnd = onEnd
+        time = presentation.time
         super.init(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered, defer: false)
         isReleasedWhenClosed = false
-        isOpaque = true
+        isOpaque = false
         hasShadow = false
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = false
         isMovable = false
-        level = .statusBar
+        level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .ignoresCycle]
-        backgroundColor = NSColor(BreakView.background)
-        view.sizingOptions = []
-        contentView = view
+        backgroundColor = .clear
         setFrame(screen.frame, display: false)
+        let geometry = BreakGeometry(display: screen.frame,
+                                     primaryHeight: NSScreen.screens.first?.frame.height ?? screen.frame.height)
+        let player = BreakPlayer(presentation, geometry: geometry, anchor: anchor, onEnd: onEnd) { [weak self] in
+            self?.showFallback()
+        }
+        self.player = player
+        player.view.frame = CGRect(origin: .zero, size: screen.frame.size)
+        contentView = player.view
+        player.load()
+    }
+
+    private func showFallback() {
+        player = nil
+        let view = NSHostingView(rootView: BreakFallback(time: time, onEnd: onEnd))
+        view.sizingOptions = []
+        fallback = view
+        contentView = view
+    }
+
+    override func orderOut(_ sender: Any?) {
+        player?.stop()
+        player = nil
+        super.orderOut(sender)
     }
 
     override var canBecomeKey: Bool { true }
 
     override func sendEvent(_ event: NSEvent) {
         if event.type == .leftMouseDown, !isKeyWindow { makeKey() }
-        guard event.type == .keyDown || event.type == .keyUp else {
-            super.sendEvent(event)
-            return
-        }
-        if event.type == .keyDown, event.modifierFlags.contains(.command),
-           event.charactersIgnoringModifiers == "q" {
-            NSApp.terminate(nil)
-            return
-        }
-        guard event.keyCode == 53, !event.isARepeat else { return }
-        cancelHold()
         if event.type == .keyDown {
-            escape = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(BreakView.holdTime))
-                guard !Task.isCancelled, let self, isKeyWindow else { return }
-                view.rootView.onEnd()
+            if event.modifierFlags.contains(.command), event.charactersIgnoringModifiers == "q" {
+                NSApp.terminate(nil)
+            } else if !event.isARepeat, [36, 53, 76].contains(event.keyCode) {
+                onEnd()
             }
+            return
         }
-    }
-
-    override func resignKey() {
-        cancelHold()
-        super.resignKey()
-    }
-
-    private func cancelHold() {
-        escape?.cancel()
-        escape = nil
+        super.sendEvent(event)
     }
 }
 
-struct BreakView: View {
-    static let holdTime = 1.5
-    static let background = Color(red: 33/255, green: 29/255, blue: 36/255)
-    private let coral = Color(red: 1, green: 112/255, blue: 91/255)
-    private let ivory = Color(red: 1, green: 246/255, blue: 237/255)
+private struct BreakFallback: View {
     var time: String
     let onEnd: () -> Void
 
     var body: some View {
-        GeometryReader { geometry in
-            let size = min(geometry.size.width * 0.145, geometry.size.height * 0.23, 220)
-            VStack(spacing: 0) {
-                Text("Break")
-                    .font(.system(size: max(20, size * 0.27), weight: .medium))
-                Text("\(time.dropLast(3))\(Text(":").foregroundStyle(coral))\(time.suffix(2))")
-                    .font(.system(size: size, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .accessibilityLabel("Break, \(time) remaining")
-            }
-            .foregroundStyle(ivory)
-            .offset(y: -size * 0.19)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) {
-                Text("Hold Esc to end break")
-                    .font(.system(size: max(14, size * 0.125)))
-                    .foregroundStyle(.primary)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 9)
-                    .contentShape(Rectangle())
-                    .glassEffect(.regular, in: .capsule)
-                    .environment(\.colorScheme, .dark)
-                    .onLongPressGesture(minimumDuration: Self.holdTime, perform: onEnd)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { onEnd() }
-                    .padding(.bottom, geometry.size.height * 0.06)
-            }
+        VStack(spacing: 28) {
+            Text("Break").font(.title)
+            Text(time).font(.system(size: 100, weight: .bold, design: .rounded)).monospacedDigit()
+            Button("End Break", action: onEnd).buttonStyle(.glass)
         }
-        .background(Self.background.ignoresSafeArea())
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(red: 0.08, green: 0.09, blue: 0.15))
     }
 }

@@ -112,6 +112,8 @@ private struct ScheduleEditor: View {
     let onClose: () -> Void
     @State private var draft: ScheduleDraft
     @State private var loginItem = LoginItem()
+    @State private var selectedScene = BreakScene.selection()
+    @State private var previewing = false
 
     init(schedule: Schedule, onSave: @escaping (Schedule) -> Void, onClose: @escaping () -> Void) {
         self.onSave = onSave
@@ -134,6 +136,54 @@ private struct ScheduleEditor: View {
         }
 
         Divider()
+
+        GlassEffectContainer(spacing: 6) {
+            HStack(spacing: 8) {
+                Text("Break Scene")
+                Spacer()
+                Menu {
+                    Picker("Break Scene", selection: $selectedScene) {
+                        Text("Rotate Automatically").tag(BreakScene?.none)
+                        Divider()
+                        ForEach(BreakScene.allCases, id: \.self) { scene in
+                            Text(scene.title).tag(Optional(scene))
+                        }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    Text(selectedScene?.title ?? "Automatic")
+                        .lineLimit(1)
+                        .frame(minWidth: 92)
+                }
+                .menuStyle(.button)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
+                .accessibilityLabel("Break Scene")
+                .accessibilityValue(selectedScene?.title ?? "Rotate Automatically")
+                .help("Choose a scene or rotate through all eight")
+                Button(previewing ? "Close Preview" : "Preview Scene",
+                       systemImage: previewing ? "xmark" : "play.fill") {
+                    previewing.toggle()
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .help(previewing ? "Close preview" : "Preview the selected scene")
+            }
+            .controlSize(.regular)
+        }
+
+        if previewing {
+            let scene = selectedScene ?? BreakScene.upcoming()
+            let minutes = draft.schedule.shortBreak
+            BreakPreview(scene: scene, minutes: Schedule.minutes.contains(minutes) ? minutes : Schedule().shortBreak) {
+                previewing = false
+            }
+                .id(scene)
+                .frame(height: 190)
+                .background(.black)
+                .clipShape(.rect(cornerRadius: 16))
+        }
 
         HStack {
             Text("Start at Login")
@@ -174,6 +224,7 @@ private struct ScheduleEditor: View {
         let alreadyPending = loginItem.needsApproval
         guard draft.schedule.isValid, loginItem.save() else { return }
         let showApproval = loginItem.needsApproval && !alreadyPending
+        BreakScene.save(selectedScene)
         onSave(draft.schedule)
         if showApproval { SMAppService.openSystemSettingsLoginItems() }
     }

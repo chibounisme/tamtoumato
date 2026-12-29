@@ -11,11 +11,15 @@ protocol BreakPanel: AnyObject {
 
 @MainActor
 final class BreakScreens {
-    private let makePanels: (String) -> [any BreakPanel]
+    private let nextScene: () -> BreakScene
+    private var scene: BreakScene?
+    private let makePanels: (BreakPresentation) -> [any BreakPanel]
     private var panels: [any BreakPanel] = []
     private var presentedUntil: Pomodoro.Instant?
 
-    init(makePanels: @escaping (String) -> [any BreakPanel]) {
+    init(nextScene: @escaping () -> BreakScene = { .next() },
+         makePanels: @escaping (BreakPresentation) -> [any BreakPanel]) {
+        self.nextScene = nextScene
         self.makePanels = makePanels
     }
 
@@ -24,6 +28,7 @@ final class BreakScreens {
 
     func update(_ timer: Pomodoro, at now: Pomodoro.Instant, redisplay: Bool = false) {
         guard case let .rest(end) = timer.state, end > now else {
+            scene = nil
             presentedUntil = nil
             dismiss()
             return
@@ -31,7 +36,10 @@ final class BreakScreens {
         let time = now.duration(to: end).countdown
         if redisplay || presentedUntil != end {
             dismiss()
-            panels = makePanels(time)
+            let animate = presentedUntil != end
+            if animate { scene = nextScene() }
+            guard let scene else { return }
+            panels = makePanels(BreakPresentation(scene: scene, time: time, animate: animate))
             guard !panels.isEmpty else { return }
             presentedUntil = end
             // Window ordering must not wait for app activation or keyboard focus.
