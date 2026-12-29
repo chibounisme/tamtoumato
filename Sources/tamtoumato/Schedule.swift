@@ -2,7 +2,7 @@ import Foundation
 
 struct Schedule: Equatable {
     static let minutes = 1...999
-    static let runs = 1...99
+    static let sessions = 1...99
 
     var focus = 25
     var shortBreak = 5
@@ -11,7 +11,7 @@ struct Schedule: Equatable {
 
     var isValid: Bool {
         Self.minutes.contains(focus) && Self.minutes.contains(shortBreak)
-            && Self.minutes.contains(longBreak) && Self.runs.contains(interval)
+            && Self.minutes.contains(longBreak) && Self.sessions.contains(interval)
     }
 
     static func load(from defaults: UserDefaults = .standard) -> Self {
