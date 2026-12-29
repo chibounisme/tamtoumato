@@ -12,13 +12,14 @@ struct TimerPanel: View {
     let onAction: (Pomodoro.Action) -> Void
     let onSave: (Schedule) -> Void
     let onClose: () -> Void
+    let onShowBreak: () -> Void
     @State private var editing = false
+    @State private var quit = QuitConfirmation()
 
-    private var showingSettings: Bool { editing || timer.state == .idle }
-
-    private var paused: Bool {
-        if case .paused = timer.state { return true }
-        return false
+    private var title: String {
+        if editing { return "Timer Settings" }
+        if case .rest = timer.state { return "Break" }
+        return "Run \(timer.runNumber) of \(timer.schedule.interval)"
     }
 
     var body: some View {
@@ -28,43 +29,81 @@ struct TimerPanel: View {
                     .renderingMode(.template)
                     .foregroundStyle(.red)
                     .accessibilityHidden(true)
-                Text(showingSettings ? "Timer Settings" : "Run \(timer.runNumber) of \(timer.schedule.interval)")
+                Text(title)
+                    .font(.headline)
                 Spacer()
-                if !showingSettings {
-                    Button("Timer Settings", systemImage: "slider.horizontal.3") { editing = true }
-                        .help("Timer Settings")
-                        .keyboardShortcut(",")
+                if quit.deadline != nil {
+                    Button("Confirm Quit", role: .destructive, action: requestQuit)
+                        .buttonStyle(.glassProminent)
+                        .tint(.red)
+                        .buttonBorderShape(.capsule)
+                    Button("Cancel Quit", systemImage: "xmark") { quit.cancel() }
+                        .labelStyle(.iconOnly)
+                        .help("Cancel Quit")
+                } else {
+                    if !editing {
+                        Button("Timer Settings", systemImage: "slider.horizontal.3") { editing = true }
+                            .labelStyle(.iconOnly)
+                            .help("Timer Settings")
+                            .keyboardShortcut(",")
+                    }
+                    Button("Quit tamtoumato", systemImage: "power", action: requestQuit)
+                        .labelStyle(.iconOnly)
+                        .help("Quit tamtoumato")
+                        .keyboardShortcut("q")
                 }
-                Button("Quit tamtoumato", systemImage: "power") { NSApp.terminate(nil) }
-                    .keyboardShortcut("q")
-                    .help("Quit tamtoumato")
             }
-            .font(.headline)
-            .labelStyle(.iconOnly)
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
 
-            if showingSettings {
+            if editing {
                 ScheduleEditor(schedule: timer.schedule, onSave: onSave, onClose: onClose)
             } else {
                 HStack(spacing: 10) {
-                    Button {
-                        onAction(paused ? .resume : .pause)
-                    } label: {
-                        Label(paused ? "Resume" : "Pause", systemImage: paused ? "play.fill" : "pause.fill")
-                            .frame(maxWidth: .infinity)
+                    switch timer.state {
+                    case .idle:
+                        primary("Start \(timer.schedule.focus)m", icon: "play.fill") { onAction(.start) }
+                    case .focus, .paused:
+                        let paused = isPaused
+                        primary(paused ? "Resume" : "Pause", icon: paused ? "play.fill" : "pause.fill") {
+                            onAction(paused ? .resume : .pause)
+                        }
+                        Button("End Session") { onAction(.endSession) }
+                            .buttonStyle(.glass)
+                    case .rest:
+                        primary("Show Break", icon: "cup.and.saucer.fill", action: onShowBreak)
+                        Button("End Break") { onAction(.endBreak) }
+                            .buttonStyle(.glass)
                     }
-                    .buttonStyle(.glassProminent)
-                    .keyboardShortcut(.space, modifiers: [])
-                    Button("End Session") { onAction(.endSession) }
-                        .buttonStyle(.glass)
                 }
                 .controlSize(.large)
             }
         }
         .padding(16)
-        .frame(width: showingSettings ? 336 : 296)
+        .frame(width: editing ? 336 : 296)
         .fixedSize(horizontal: false, vertical: true)
+        .task(id: quit.deadline) {
+            guard let deadline = quit.deadline else { return }
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            if !Task.isCancelled, quit.deadline == deadline { quit.cancel() }
+        }
+    }
+
+    private var isPaused: Bool {
+        if case .paused = timer.state { return true }
+        return false
+    }
+
+    private func primary(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        .keyboardShortcut(.space, modifiers: [])
+    }
+
+    private func requestQuit() {
+        if quit.confirm(at: .now) { NSApp.terminate(nil) }
     }
 }
 

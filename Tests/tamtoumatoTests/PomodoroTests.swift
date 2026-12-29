@@ -4,21 +4,17 @@ import Testing
 struct PomodoroTests {
     let start = Pomodoro.Instant.now
 
-    @Test func countdownStartsOnConfirmation() {
+    @Test func countdownWaitsForStart() {
         var timer = Pomodoro()
-        var prompt = StartConfirmation()
-        let firstClick = prompt.confirm(at: start - .seconds(3))
-        #expect(!firstClick)
         #expect(timer.remaining(at: start) == nil)
-        if prompt.confirm(at: start) { timer.update(.start, at: start) }
-        #expect(prompt.deadline == nil)
+        timer.update(.start, at: start)
         #expect(timer.remaining(at: start)?.countdown == "25:00")
         #expect(timer.remaining(at: start + .seconds(1))?.countdown == "24:59")
         #expect(timer.remaining(at: start + .milliseconds(1_499_999))?.countdown == "00:01")
     }
 
-    @Test func cancelledPromptNeedsTwoFreshClicks() {
-        var prompt = StartConfirmation()
+    @Test func cancelledQuitNeedsTwoFreshClicks() {
+        var prompt = QuitConfirmation()
         let firstClick = prompt.confirm(at: start)
         #expect(!firstClick)
         prompt.cancel()
@@ -26,8 +22,8 @@ struct PomodoroTests {
         #expect(clicks == [false, true, false])
     }
 
-    @Test func expiredPromptCannotStartFocus() {
-        var prompt = StartConfirmation()
+    @Test func expiredConfirmationCannotQuit() {
+        var prompt = QuitConfirmation()
         let clicks = [0, 5, 60, 61].map { prompt.confirm(at: start + .seconds($0)) }
         #expect(clicks == [false, false, false, true])
     }
