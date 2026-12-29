@@ -19,6 +19,7 @@ verify_app() {
     cmp Info.plist "$app/Contents/Info.plist"
     cmp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
     cmp Resources/Tomato.pdf "$app/Contents/Resources/Tomato.pdf"
+    diff -r -x .DS_Store Resources/Breaks "$app/Contents/Resources/Breaks"
     cmp LICENSE "$app/Contents/Resources/LICENSE"
     test -x "$app/Contents/MacOS/tamtoumato"
     lipo "$app/Contents/MacOS/tamtoumato" -verify_arch arm64

@@ -24,16 +24,17 @@ The app is ad hoc signed and hasn’t been notarized by Apple. If macOS blocks i
 
 - Click or right-click the tomato to open the menu, then choose **Start 25m**.
 - Click the countdown to see your run number, pause, resume, or end the session. Hold **⌘** and drag the tomato to move it farther from the clock.
-- At zero, the break fills every display. Hold **Esc** for 1.5 seconds to end it early. You choose when the next session starts.
+- At zero, a silent pixel-art scene fills every display. Follow its hint or press **Return** or **Esc** to end the break early. You choose when the next session starts.
 - To quit, click the power button and **Confirm Quit** within five seconds.
 
-Choose the sliders for **Timer Settings**. Type a value or hold **−** or **+** to adjust it. **Reset** restores 25 minutes of focus, a 5-minute short break, and a 15-minute break every fourth run. Click **Save** to apply changes.
+In **Timer Settings**, use **Break Scene** to pick a favorite or leave it on **Automatic** to cycle through all eight. Click the play button to preview a scene without starting a session, then **Save**. Turn on **Reduce Motion** in macOS for a still scene with a live countdown.
 
-Turn on **Start at Login** to put the tomato in the menu bar when you sign in. Reset leaves this switch alone.
+To change a duration, type a value or hold **−** or **+**. **Reset** restores 25 minutes of focus, a 5-minute short break, and a 15-minute break every fourth run. Click **Save** to apply changes.
+
+Turn on **Start at Login** to put the tomato in the menu bar when you sign in. Reset leaves this switch and your scene selection alone.
 
 <p align="center">
-  <img src="docs/images/settings.png" width="38%" alt="Timer Settings with adjustable durations, Start at Login and Reset">
-  <img src="docs/images/break.png" width="54%" alt="Full-screen break with 04:59 remaining">
+  <img src="docs/images/break.png" width="620" alt="A 04:48 break countdown surrounded by a glowing black hole">
 </p>
 
 ## Build from source

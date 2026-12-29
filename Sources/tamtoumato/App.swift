@@ -16,17 +16,24 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
     private var timer = Pomodoro(schedule: .load())
     private var tick: Timer?
     private var activity: NSObjectProtocol?
-    private lazy var screens = BreakScreens { [weak self] time in
+    private lazy var screens = BreakScreens { [weak self] presentation in
         if NSApp.isHidden { NSApp.unhideWithoutActivation() }
+        let anchor = self?.statusIconCenter
         var displays = NSScreen.screens
         if let main = NSScreen.main, let index = displays.firstIndex(of: main) {
             displays.swapAt(0, index)
         }
         return displays.map { screen in
-            let window = BreakWindow(screen: screen, time: time) { [weak self] in self?.endBreak() }
+            let window = BreakWindow(screen: screen, presentation: presentation, anchor: anchor) { [weak self] in self?.endBreak() }
             window.delegate = self
             return window
         }
+    }
+
+    private var statusIconCenter: CGPoint? {
+        guard let button = item.button, let bar = button.window else { return nil }
+        let bounds = bar.convertToScreen(button.convert(button.bounds, to: nil))
+        return CGPoint(x: bounds.minX + 12, y: bounds.midY)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -121,7 +128,9 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
     }
 
     func popoverDidClose(_ notification: Notification) {
-        if !panel.isShown { item.expandedInterfaceSession?.cancel() }
+        guard !panel.isShown else { return }
+        panel.contentViewController = nil
+        item.expandedInterfaceSession?.cancel()
     }
 
     private func endBreak() { update(.endBreak) }

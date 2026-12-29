@@ -12,7 +12,7 @@ For the ZIP, substitute `tamtoumato-macOS-arm64.zip`. Each [release page](https:
 
 ## Local builds
 
-Use Xcode 27 on an Apple silicon Mac running macOS 27 or later. The app uses SwiftUI and AppKit and has no external Swift packages.
+Use Xcode 27 on an Apple silicon Mac running macOS 27 or later. The app uses SwiftUI, AppKit and WebKit and has no external Swift packages.
 
 | Command | Result |
 | --- | --- |
@@ -29,7 +29,7 @@ The [CI workflow](../.github/workflows/ci.yml) runs on pull requests and pushes 
 
 1. Set `CFBundleShortVersionString` to the next `MAJOR.MINOR.PATCH` in `Info.plist` and increment `CFBundleVersion`.
 2. Add `docs/releases/vMAJOR.MINOR.PATCH.md` with the changes and any installation notes.
-3. Run `make check` on an Apple silicon Mac with Xcode 27. Open the DMG and check the drag to Applications. Try a one-minute focus session with another app in front, check the break on each display, and hold Esc to dismiss it.
+3. Run `make check` on an Apple silicon Mac with Xcode 27. Open the DMG and check the drag to Applications. Try a one-minute focus session with another app in front, check the break on each display, and follow the scene hint to dismiss it. Check that Return and Esc also work, and that Reduce Motion shows a still scene.
 4. Open a pull request against `main`. Both checks must pass or be skipped by the workflow. Only @chibounisme can merge. Contributors need the maintainer’s approval. The maintainer can bypass the review requirement on their own pull requests.
 
 ## Publish

@@ -11,6 +11,7 @@ app:
 	cp "$$(swift build -c release --show-bin-path)/tamtoumato" "$(CONTENTS)/MacOS/"
 	cp Info.plist "$(CONTENTS)/"
 	cp Resources/Tomato.pdf Resources/AppIcon.icns LICENSE "$(CONTENTS)/Resources/"
+	cp -R Resources/Breaks "$(CONTENTS)/Resources/"
 	codesign --force --options runtime --sign - "$(APP)"
 	codesign --verify --strict "$(APP)"
 

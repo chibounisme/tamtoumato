@@ -18,7 +18,7 @@ struct BreakScreensTests {
         let first = TestPanel()
         let second = TestPanel()
         var creations = 0
-        let screens = BreakScreens { _ in
+        let screens = BreakScreens(nextScene: { .meadow }) { _ in
             creations += 1
             return [first, second]
         }
@@ -46,7 +46,7 @@ struct BreakScreensTests {
 
     @Test func endBreakClosesPanelsEvenIfFocusNeverArrived() {
         let panel = TestPanel()
-        let screens = BreakScreens { _ in [panel] }
+        let screens = BreakScreens(nextScene: { .meadow }) { _ in [panel] }
         let now = Pomodoro.Instant.now
         var timer = Pomodoro(schedule: Schedule(focus: 1, interval: 1))
         timer.update(.start, at: now - .seconds(60))
@@ -60,7 +60,15 @@ struct BreakScreensTests {
 
     @Test func restoreAndReconnectKeepTheOriginalDeadline() {
         var display = TestPanel()
-        let screens = BreakScreens { _ in [display] }
+        var appearances: [BreakPresentation] = []
+        var calls = 0
+        let screens = BreakScreens(nextScene: {
+            calls += 1
+            return .orbit
+        }) { presentation in
+            appearances.append(presentation)
+            return [display]
+        }
         let now = Pomodoro.Instant.now
         var timer = Pomodoro(schedule: Schedule(focus: 1))
         timer.update(.start, at: now - .seconds(60))
@@ -76,5 +84,8 @@ struct BreakScreensTests {
         #expect(!display.visible)
         screens.update(timer, at: now + .seconds(30), redisplay: true)
         #expect(display.visible && display.time == "04:30")
+        #expect(calls == 1)
+        #expect(appearances.map(\.animate) == [true, false, false])
+        #expect(appearances.allSatisfy { $0.scene == .orbit })
     }
 }
