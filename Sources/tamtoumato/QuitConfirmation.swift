@@ -1,6 +1,6 @@
 import Foundation
 
-struct StartConfirmation {
+struct QuitConfirmation {
     private(set) var deadline: ContinuousClock.Instant?
 
     mutating func confirm(at now: ContinuousClock.Instant) -> Bool {

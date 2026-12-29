@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/menu-bar.png" width="620" alt="Menu bar preview with 24:59 left on run 1 of 4. The open menu shows Pause, End Session, settings and quit.">
+  <img src="docs/images/menu-bar.png" width="620" alt="A smiling tomato and 24:59 in the menu bar, with Pause, End Session, settings and quit controls below.">
 </p>
 
 ## Install
@@ -22,11 +22,12 @@ The app is ad hoc signed and hasn’t been notarized by Apple. If macOS blocks i
 
 ## Using tamtoumato
 
-- Click the tomato, then **Start 25m**. Move the pointer away to cancel.
-- Click the countdown to see your run number, pause, resume, or end the session.
+- Click or right-click the tomato to open the menu, then choose **Start 25m**.
+- Click the countdown to see your run number, pause, resume, or end the session. Hold **⌘** and drag the tomato to move it farther from the clock.
 - At zero, the break fills every display. Hold **Esc** for 1.5 seconds to end it early. You choose when the next session starts.
+- To quit, click the power button and **Confirm Quit** within five seconds.
 
-Right-click the tomato for **Timer Settings**. Type a value or hold **−** or **+** to adjust it. **Reset** restores 25 minutes of focus, a 5-minute short break, and a 15-minute break every fourth run. Click **Save** to apply changes.
+Choose the sliders for **Timer Settings**. Type a value or hold **−** or **+** to adjust it. **Reset** restores 25 minutes of focus, a 5-minute short break, and a 15-minute break every fourth run. Click **Save** to apply changes.
 
 Turn on **Start at Login** to put the tomato in the menu bar when you sign in. Reset leaves this switch alone.
 

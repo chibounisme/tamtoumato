@@ -14,8 +14,6 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
     private lazy var item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let panel = NSPopover()
     private var timer = Pomodoro(schedule: .load())
-    private var confirmation = StartConfirmation()
-    private var confirmationTimeout: Task<Void, Never>?
     private var tick: Timer?
     private var activity: NSObjectProtocol?
     private lazy var screens = BreakScreens { [weak self] time in
@@ -34,10 +32,20 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
     func applicationDidFinishLaunching(_ notification: Notification) {
         panel.behavior = .transient
         panel.delegate = self
-        item.button?.addTrackingArea(NSTrackingArea(
-            rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-            owner: self, userInfo: nil
-        ))
+        item.autosaveName = "tamtoumato"
+        item.expandedInterfaceDelegate = self
+        if let button = item.button {
+            let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+            if let rounded = font.fontDescriptor.withDesign(.rounded) {
+                button.font = NSFont(descriptor: rounded, size: font.pointSize) ?? font
+            } else {
+                button.font = font
+            }
+            button.imagePosition = .imageLeading
+            button.target = self
+            button.action = #selector(handleStatusClick)
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        }
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(refresh(_:)), name: NSWorkspace.didWakeNotification, object: nil
         )
@@ -47,86 +55,26 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
     private func configureItem() {
         guard let button = item.button else { return }
         closePanel()
-        item.menu?.cancelTrackingWithoutAnimation()
-        item.menu = nil
-        item.expandedInterfaceDelegate = nil
-        button.action = nil
-        button.target = nil
-        button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .medium)
-        button.imagePosition = .imageLeading
-        button.image = nil
-        button.title = ""
         button.toolTip = nil
-
         switch timer.state {
         case .idle:
-            showTomato()
-            button.target = self
-            button.action = #selector(idleClick)
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        case .focus, .paused:
-            if case .paused = timer.state {
-                button.image = NSImage(systemSymbolName: "pause.fill", accessibilityDescription: "Paused")
-            }
-            item.expandedInterfaceDelegate = self
+            button.image = TimerPanel.tomato
+            button.title = ""
+            button.toolTip = "tamtoumato"
+            button.setAccessibilityLabel("tamtoumato, open timer menu")
+        case .focus:
+            button.image = TimerPanel.tomato
+        case .paused:
+            button.image = NSImage(systemSymbolName: "pause.fill", accessibilityDescription: "Paused")
         case .rest:
-            let menu = NSMenu()
-            menu.addItem(withTitle: "Show Break", action: #selector(showBreak), keyEquivalent: "").target = self
-            menu.addItem(withTitle: "End Break", action: #selector(endBreak), keyEquivalent: "").target = self
-            menu.addItem(.separator())
-            menu.addItem(withTitle: "Quit tamtoumato", action: #selector(NSApplication.terminate(_:)),
-                         keyEquivalent: "q").target = NSApp
-            item.menu = menu
+            button.image = NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: "Break")
         }
     }
 
-    private func showTomato() {
-        guard let button = item.button else { return }
-        button.image = TimerPanel.tomato
-        button.title = ""
-        button.toolTip = "Click twice to start \(timer.schedule.focus) minutes of focus. Right-click for settings."
-        button.setAccessibilityLabel("tamtoumato, show start button")
-    }
-
-    @objc private func idleClick() {
-        guard timer.state == .idle, let button = item.button else { return }
-        let event = NSApp.currentEvent
-        if panel.isShown {
-            closePanel()
-        } else if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
-            cancelStart()
-            showPanel()
-        } else if confirmation.confirm(at: .now) {
-            confirmationTimeout?.cancel()
-            confirmationTimeout = nil
-            update(.start)
-        } else if let deadline = confirmation.deadline {
-            let minutes = timer.schedule.focus
-            button.title = "Start \(minutes)m"
-            button.image = NSImage(systemSymbolName: "play.fill", accessibilityDescription: nil)
-            button.toolTip = "Click again to start. Move away to cancel."
-            button.setAccessibilityLabel("Start \(minutes)-minute focus")
-            confirmationTimeout?.cancel()
-            confirmationTimeout = Task { [weak self] in
-                try? await Task.sleep(until: deadline, clock: .continuous)
-                guard !Task.isCancelled, self?.confirmation.deadline == deadline else { return }
-                self?.cancelStart()
-            }
-        }
-    }
-
-    @objc private func mouseEntered(_ event: NSEvent) {}
-
-    @objc private func mouseExited(_ event: NSEvent) {
-        cancelStart()
-    }
-
-    private func cancelStart() {
-        guard confirmation.deadline != nil else { return }
-        confirmationTimeout?.cancel()
-        confirmationTimeout = nil
-        confirmation.cancel()
-        showTomato()
+    @objc private func handleStatusClick() {
+        // AppKit handles tracked clicks through the expanded interface delegate.
+        guard item.expandedInterfaceSession == nil else { return }
+        if panel.isShown { closePanel() } else { showPanel() }
     }
 
     func statusItem(_ statusItem: NSStatusItem, didBegin session: NSStatusItemExpandedInterfaceSession) {
@@ -138,7 +86,7 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
     }
 
     private func showPanel() {
-        guard let button = item.button else { return }
+        guard !panel.isShown, let button = item.button else { return }
         let content = TimerPanel(
             timer: timer,
             onAction: { [weak self] in self?.update($0) },
@@ -146,9 +94,13 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
                 guard let self else { return }
                 timer.configure(schedule)
                 schedule.save()
-                if timer.state == .idle { configureItem() } else { closePanel() }
+                closePanel()
             },
-            onClose: { [weak self] in self?.closePanel() }
+            onClose: { [weak self] in self?.closePanel() },
+            onShowBreak: { [weak self] in
+                self?.closePanel()
+                self?.showBreak()
+            }
         )
         .onGeometryChange(for: CGSize.self) { $0.size } action: { [weak panel] size in
             guard let panel, panel.isShown, panel.contentSize != size else { return }
@@ -172,7 +124,7 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
         if !panel.isShown { item.expandedInterfaceSession?.cancel() }
     }
 
-    @objc private func endBreak() { update(.endBreak) }
+    private func endBreak() { update(.endBreak) }
     @objc private func refresh(_ sender: Any) { update(.tick) }
 
     private func update(_ action: Pomodoro.Action) {
@@ -194,17 +146,15 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
 
         guard let remaining = timer.remaining(at: now) else { return }
         let time = remaining.countdown
+        item.button?.title = time
         switch timer.state {
         case .idle: return
         case .paused:
-            item.button?.title = time
             item.button?.setAccessibilityLabel("Paused, \(time) remaining")
             return
         case .focus:
-            item.button?.title = time
             item.button?.setAccessibilityLabel("Focus, \(time) remaining")
         case .rest:
-            item.button?.title = "Break \(time)"
             item.button?.setAccessibilityLabel("Break, \(time) remaining")
         }
 
@@ -229,7 +179,7 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
         }
     }
 
-    @objc private func showBreak() {
+    private func showBreak() {
         guard case .rest = timer.state else { return }
         screens.update(timer, at: .now, redisplay: true)
         requestBreakFocus()
@@ -248,7 +198,6 @@ final class App: NSObject, NSApplicationDelegate, @MainActor NSStatusItemExpande
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        confirmationTimeout?.cancel()
         closePanel()
         tick?.invalidate()
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
