@@ -6,6 +6,20 @@ struct ScheduleTests {
     let start = Pomodoro.Instant.now
     let custom = Schedule(focus: 45, shortBreak: 7, longBreak: 20, interval: 3)
 
+    @Test func resetRestoresAllFieldsWithoutSavingOrRestartingFocus() {
+        var timer = Pomodoro(schedule: custom)
+        timer.update(.start, at: start)
+        var draft = ScheduleDraft(timer.schedule)
+        draft.focus = ""
+        #expect(!draft.schedule.isValid)
+        draft.restoreDefaults()
+        #expect(draft.schedule == Schedule(focus: 25, shortBreak: 5, longBreak: 15, interval: 4))
+        #expect(timer.schedule == custom)
+        timer.configure(draft.schedule)
+        #expect(timer.schedule == Schedule())
+        #expect(timer.remaining(at: start)?.countdown == "45:00")
+    }
+
     @Test func customCycleRepeats() {
         var timer = Pomodoro(schedule: custom)
         var now = start
