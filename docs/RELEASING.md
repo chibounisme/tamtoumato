@@ -1,4 +1,27 @@
-# Releasing tamtoumato
+# Building and releasing tamtoumato
+
+## Verify a download
+
+Use the [GitHub CLI](https://cli.github.com/) to check that the downloaded disk image came from this repository’s release workflow. Run this command in the folder containing the download.
+
+```sh
+gh attestation verify tamtoumato-macOS-arm64.dmg --repo chibounisme/tamtoumato --signer-workflow chibounisme/tamtoumato/.github/workflows/release.yml
+```
+
+For the ZIP, substitute `tamtoumato-macOS-arm64.zip`. You can also compare the output of `shasum -a 256 tamtoumato-macOS-arm64.dmg` with the matching entry in `SHA256SUMS` from the [same release](https://github.com/chibounisme/tamtoumato/releases).
+
+## Local builds
+
+Use Xcode 27 on an Apple silicon Mac running macOS 27 or later. The app uses SwiftUI and AppKit and has no external Swift packages.
+
+| Command | Result |
+| --- | --- |
+| `make test` | Runs the Swift tests |
+| `make app` | Builds and signs `dist/tamtoumato.app` locally |
+| `make install` | Installs the app in `~/Applications` for your user |
+| `make check` | Tests the app, builds the DMG and ZIP, and verifies both in `dist/release` |
+
+## GitHub Actions
 
 The [CI workflow](../.github/workflows/ci.yml) runs on pull requests and pushes to `main`. The [release workflow](../.github/workflows/release.yml) calls the same build on the tagged commit and publishes those exact packages.
 
