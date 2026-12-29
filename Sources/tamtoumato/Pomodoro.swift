@@ -16,13 +16,14 @@ struct Pomodoro {
 
     private(set) var state = State.idle
     private(set) var schedule: Schedule
-    private var completed = 0
+    private var completedSinceLongBreak = 0
 
     init(schedule: Schedule = Schedule()) {
         self.schedule = schedule.isValid ? schedule : Schedule()
     }
 
-    var runNumber: Int { min(completed + 1, schedule.interval) }
+    private var longBreakDue: Bool { completedSinceLongBreak + 1 >= schedule.interval }
+    var nextBreakMinutes: Int { longBreakDue ? schedule.longBreak : schedule.shortBreak }
 
     mutating func configure(_ schedule: Schedule) {
         guard schedule.isValid else { return }
@@ -31,11 +32,8 @@ struct Pomodoro {
 
     mutating func update(_ action: Action, at now: Instant) {
         if case let .focus(end) = state, now >= end {
-            completed += 1
-            let long = completed >= schedule.interval
-            if long { completed = 0 }
-            let minutes = long ? schedule.longBreak : schedule.shortBreak
-            state = .rest(until: end + .seconds(minutes * 60))
+            state = .rest(until: end + .seconds(nextBreakMinutes * 60))
+            completedSinceLongBreak = longBreakDue ? 0 : completedSinceLongBreak + 1
         }
         if case let .rest(end) = state, now >= end {
             state = .idle

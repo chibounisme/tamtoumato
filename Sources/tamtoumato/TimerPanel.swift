@@ -16,10 +16,30 @@ struct TimerPanel: View {
     @State private var editing = false
     @State private var quit = QuitConfirmation()
 
-    private var title: String {
-        if editing { return "Timer Settings" }
-        if case .rest = timer.state { return "Break" }
-        return "Run \(timer.runNumber) of \(timer.schedule.interval)"
+    @ViewBuilder
+    private var heading: some View {
+        if editing {
+            Text("Timer Settings")
+        } else if case .rest = timer.state {
+            Text("Break")
+        } else {
+            let state = isPaused ? "Paused" : "Focus"
+            if quit.deadline != nil {
+                Text(state)
+            } else {
+                HStack(spacing: 6) {
+                    Text(state)
+                    Image(systemName: "arrow.right")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    Text("\(timer.nextBreakMinutes) min break")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(state). Next break, \(timer.nextBreakMinutes) \(timer.nextBreakMinutes == 1 ? "minute" : "minutes").")
+            }
+        }
     }
 
     var body: some View {
@@ -29,7 +49,7 @@ struct TimerPanel: View {
                     .renderingMode(.template)
                     .foregroundStyle(.red)
                     .accessibilityHidden(true)
-                Text(title)
+                heading
                     .font(.headline)
                 Spacer()
                 if quit.deadline != nil {
@@ -127,12 +147,13 @@ private struct ScheduleEditor: View {
                 ScheduleRow("Focus", text: $draft.focus)
                 ScheduleRow("Short break", text: $draft.shortBreak)
                 ScheduleRow("Long break", text: $draft.longBreak)
-                ScheduleRow("Long break every", text: $draft.interval, range: Schedule.runs)
+                ScheduleRow("Long break every", text: $draft.interval, range: Schedule.sessions)
+                    .help("Only completed focus sessions count toward a long break.")
             }
         }
 
         if !draft.schedule.isValid {
-            message("Use 1–999 minutes and 1–99 runs.")
+            message("Use 1–999 minutes and 1–99 sessions.")
         }
 
         Divider()
@@ -204,7 +225,7 @@ private struct ScheduleEditor: View {
         HStack(spacing: 8) {
             Button("Reset", systemImage: "arrow.counterclockwise") { draft.restoreDefaults() }
                 .buttonStyle(.borderless)
-                .help("Restore default times and run interval")
+                .help("Restore default times and long break frequency")
                 .accessibilityLabel("Restore timer defaults")
                 .disabled(draft.schedule == Schedule())
             Spacer()
@@ -250,7 +271,7 @@ private struct ScheduleRow: View {
     }
 
     private var value: Int { Int(text) ?? 0 }
-    private var unit: String { range == Schedule.runs ? (value == 1 ? "run" : "runs") : "min" }
+    private var unit: String { range == Schedule.sessions ? (value == 1 ? "session" : "sessions") : "min" }
 
     var body: some View {
         HStack {
@@ -269,7 +290,7 @@ private struct ScheduleRow: View {
                 Text(unit)
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .frame(width: 34, alignment: .leading)
+                    .frame(width: 54, alignment: .leading)
                     .padding(.leading, 4)
                     .accessibilityHidden(true)
                 stepButton(1)

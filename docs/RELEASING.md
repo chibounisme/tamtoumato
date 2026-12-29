@@ -2,13 +2,15 @@
 
 ## Verify a download
 
-Use the [GitHub CLI](https://cli.github.com/) to check that the downloaded disk image came from this repository’s release workflow. Run this command in the folder containing the download.
+Each [release page](https://github.com/chibounisme/tamtoumato/releases) includes a command to check each download against its SHA-256 hash. Run the command in the folder containing the download.
+
+For releases with a build attestation, use the [GitHub CLI](https://cli.github.com/) to check that the downloaded disk image came from this repository’s release workflow.
 
 ```sh
 gh attestation verify tamtoumato-macOS-arm64.dmg --repo chibounisme/tamtoumato --signer-workflow chibounisme/tamtoumato/.github/workflows/release.yml
 ```
 
-For the ZIP, substitute `tamtoumato-macOS-arm64.zip`. Each [release page](https://github.com/chibounisme/tamtoumato/releases) also includes a command to check each download against its SHA-256 hash. The workflow generates these commands from the verified `SHA256SUMS` file.
+For the ZIP, substitute `tamtoumato-macOS-arm64.zip`. If the release notes say the build was published manually without an attestation, only the SHA-256 check is available.
 
 ## Local builds
 
