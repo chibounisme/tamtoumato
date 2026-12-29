@@ -8,7 +8,7 @@ Use the [GitHub CLI](https://cli.github.com/) to check that the downloaded disk 
 gh attestation verify tamtoumato-macOS-arm64.dmg --repo chibounisme/tamtoumato --signer-workflow chibounisme/tamtoumato/.github/workflows/release.yml
 ```
 
-For the ZIP, substitute `tamtoumato-macOS-arm64.zip`. You can also compare the output of `shasum -a 256 tamtoumato-macOS-arm64.dmg` with the matching entry in `SHA256SUMS` from the [same release](https://github.com/chibounisme/tamtoumato/releases).
+For the ZIP, substitute `tamtoumato-macOS-arm64.zip`. Each [release page](https://github.com/chibounisme/tamtoumato/releases) also includes a command to check each download against its SHA-256 hash. The workflow generates these commands from the verified `SHA256SUMS` file.
 
 ## Local builds
 

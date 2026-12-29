@@ -26,11 +26,13 @@ The app is ad hoc signed and hasn’t been notarized by Apple. If macOS blocks i
 - Click the countdown to see your run number, pause, resume, or end the session.
 - At zero, the break fills every display. Hold **Esc** for 1.5 seconds to end it early. You choose when the next session starts.
 
-Right-click the tomato to change the schedule. The defaults are 25 minutes of focus and a 5-minute break, with a 15-minute break every fourth run. Your settings stay on your Mac.
+Right-click the tomato for **Timer Settings**. Type a value or hold **−** or **+** to adjust it. **Reset** restores 25 minutes of focus, a 5-minute short break, and a 15-minute break every fourth run. Click **Save** to apply changes.
+
+Turn on **Start at Login** to put the tomato in the menu bar when you sign in. Reset leaves this switch alone.
 
 <p align="center">
-  <img src="docs/images/settings.png" width="41%" alt="Settings for focus, short breaks, long breaks and runs between long breaks">
-  <img src="docs/images/break.png" width="49.7%" alt="Full-screen break with 04:59 remaining">
+  <img src="docs/images/settings.png" width="38%" alt="Timer Settings with adjustable durations, Start at Login and Reset">
+  <img src="docs/images/break.png" width="54%" alt="Full-screen break with 04:59 remaining">
 </p>
 
 ## Build from source

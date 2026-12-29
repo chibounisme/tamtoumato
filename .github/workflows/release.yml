@@ -36,6 +36,19 @@ jobs:
       - name: Verify transferred files
         working-directory: release
         run: sha256sum --check --strict SHA256SUMS
+      - name: Add SHA-256 verification commands to the release notes
+        run: |
+          {
+            cat "docs/releases/$GITHUB_REF_NAME.md"
+            printf '\n\n### Verify your download (SHA-256)\n\n'
+            echo 'In Terminal, go to the download folder and run the command for your file. A match prints `OK`.'
+            while read -r hash file; do
+              [[ "$hash" =~ ^[0-9a-f]{64}$ && "$file" =~ ^tamtoumato-macOS-arm64\.(dmg|zip)$ ]]
+              printf '\n**%s**\n\n```sh\n' "$file"
+              printf "echo '%s  %s' | shasum -a 256 -c -\n" "$hash" "$file"
+              echo '```'
+            done < release/SHA256SUMS
+          } > release-notes.md
       - name: Attest both downloads
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -48,5 +61,5 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$(git rev-parse HEAD)"
           gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
             --title "tamtoumato $GITHUB_REF_NAME" \
-            --notes-file "docs/releases/$GITHUB_REF_NAME.md" \
+            --notes-file release-notes.md \
             release/*.dmg release/*.zip release/SHA256SUMS
